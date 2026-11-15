@@ -11,6 +11,7 @@ from typing import Any
 
 from django.conf import settings
 from django.contrib import messages
+from django.db import connection
 from django.db.models import Q
 from django.http import Http404, HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -317,3 +318,40 @@ def pwa_service_worker_view(request: HttpRequest) -> HttpResponse:
         response["Cache-Control"] = "no-cache, no-store, must-revalidate"
         return response
     raise Http404("Service Worker script not found")
+
+
+def healthz_view(request: HttpRequest) -> JsonResponse:
+    """
+    Cluster liveness and readiness probe for Kubernetes / K3s.
+    Returns HTTP 200 JSON {"status": "ok", "app": "<slug>", "database": "connected"}.
+    Degrades to HTTP 503 if database connection fails.
+    """
+    repo_name = settings.BASE_DIR.name.lower()
+    app_slug = (
+        repo_name.replace("iyou_", "")
+        if repo_name.startswith("iyou_")
+        else getattr(settings, "SATELLITE_SLUG", "hear")
+    )
+
+    try:
+        connection.ensure_connection()
+        return JsonResponse(
+            {
+                "status": "ok",
+                "app": app_slug,
+                "database": "connected",
+            },
+            status=200,
+        )
+    except Exception as exc:
+        logger.error("Health probe database failure: %s", exc)
+        return JsonResponse(
+            {
+                "status": "error",
+                "app": app_slug,
+                "database": "disconnected",
+                "error": str(exc),
+            },
+            status=503,
+        )
+

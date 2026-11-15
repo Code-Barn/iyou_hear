@@ -452,6 +452,18 @@ class ViewsAndApiTestCase(TestCase):
         self.assertEqual(resp["Content-Type"], "application/javascript")
         self.assertEqual(resp["Service-Worker-Allowed"], "/")
 
+    def test_healthz_endpoint(self):
+        resp = self.client.get("/healthz/")
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(data["status"], "ok")
+        self.assertEqual(data["app"], "hear")
+        self.assertEqual(data["database"], "connected")
+
+        resp_alias = self.client.get("/health/")
+        self.assertEqual(resp_alias.status_code, 200)
+        self.assertEqual(resp_alias.json()["status"], "ok")
+
 
 class SeedDemoAudioCommandTestCase(TestCase):
     """Tests seed_demo_audio management command execution."""

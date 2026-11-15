@@ -27,6 +27,9 @@ urlpatterns = [
     # PWA Endpoints
     path("manifest.json", views.pwa_manifest_view, name="pwa_manifest"),
     path("sw.js", views.pwa_service_worker_view, name="pwa_sw"),
+    # Health Probes
+    path("healthz/", views.healthz_view, name="core_healthz"),
+    path("health/", views.healthz_view, name="core_health"),
     # Audio Catalog & Stream
     path("", views.StreamView.as_view(), name="stream"),
     path("creators/", views.CreatorListView.as_view(), name="creator_list"),
