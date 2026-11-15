@@ -299,6 +299,15 @@ class TrackV4VApiView(View):
         )
 
 
+def favicon_view(request: HttpRequest) -> HttpResponse:
+    """Serve favicon.ico with image/x-icon content type."""
+    ico_path = settings.BASE_DIR / "static" / "img" / "favicon.ico"
+    if ico_path.exists():
+        content = ico_path.read_bytes()
+        return HttpResponse(content, content_type="image/x-icon")
+    raise Http404("Favicon not found")
+
+
 def pwa_manifest_view(request: HttpRequest) -> HttpResponse:
     """Serve PWA manifest with application/manifest+json content type."""
     manifest_path = settings.BASE_DIR / "static" / "manifest.json"

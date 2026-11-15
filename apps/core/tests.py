@@ -446,11 +446,29 @@ class ViewsAndApiTestCase(TestCase):
         self.assertEqual(resp["Content-Type"], "application/manifest+json")
         self.assertIn("iYou Hear", resp.content.decode("utf-8"))
 
+        root_resp = self.client.get("/manifest.json")
+        self.assertEqual(root_resp.status_code, 200)
+        self.assertEqual(root_resp["Content-Type"], "application/manifest+json")
+
     def test_pwa_service_worker_endpoint(self):
         resp = self.client.get(reverse("pwa_sw"))
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp["Content-Type"], "application/javascript")
         self.assertEqual(resp["Service-Worker-Allowed"], "/")
+
+        root_resp = self.client.get("/sw.js")
+        self.assertEqual(root_resp.status_code, 200)
+        self.assertEqual(root_resp["Content-Type"], "application/javascript")
+        self.assertEqual(root_resp["Service-Worker-Allowed"], "/")
+
+    def test_favicon_endpoints(self):
+        resp = self.client.get("/favicon.ico")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp["Content-Type"], "image/x-icon")
+
+        resp_alias = self.client.get(reverse("favicon"))
+        self.assertEqual(resp_alias.status_code, 200)
+        self.assertEqual(resp_alias["Content-Type"], "image/x-icon")
 
     def test_healthz_endpoint(self):
         resp = self.client.get("/healthz/")
