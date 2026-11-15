@@ -1,0 +1,12 @@
+{
+  "name": "iyou_hear",
+  "version": "1.0.0",
+  "description": "Zero-Custody Audio, Podcast & Value-for-Value (V4V) Stream Satellite",
+  "scripts": {
+    "build:css": "tailwindcss -i ./static/css/input.css -o ./static/css/output.css --minify",
+    "watch:css": "tailwindcss -i ./static/css/input.css -o ./static/css/output.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.17"
+  }
+}

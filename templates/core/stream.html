@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Stream — iyou_hear (hear.iyou.me){% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+  <!-- Hero Section -->
+  <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-amber-500/10 via-slate-900/40 to-slate-900 border border-amber-500/20 p-6 sm:p-8">
+    <div class="relative z-10 max-w-2xl space-y-4">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/30 text-amber-500 text-xs font-mono font-bold">
+        <span>⚡ Zero-Custody Audio &amp; V4V Stream</span>
+      </div>
+      <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+        Sovereign Music, Podcasts &amp; Micropayments
+      </h1>
+      <p class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+        Stream directly from Blossom BUD-01 content-addressed blobs and Podcasting 2.0 RSS enclosures.
+        Zero ads. Zero algorithmic rabbit holes. Value flows directly to artists via Lightning.
+      </p>
+
+      <!-- Search & Sync Toolbar -->
+      <form method="GET" action="{% url 'stream' %}" class="flex flex-col sm:flex-row gap-2 pt-2">
+        <div class="relative flex-1">
+          <input
+            type="text"
+            name="q"
+            value="{{ search_query }}"
+            placeholder="Search titles, albums, or @handles..."
+            class="w-full pl-9 pr-4 py-2.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-mono focus:outline-none focus:border-amber-500"
+          />
+          <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-xs">🔍</span>
+        </div>
+        <button
+          type="submit"
+          class="px-4 py-2.5 rounded-xl font-mono text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 transition shrink-0"
+        >
+          Search
+        </button>
+        <button
+          type="button"
+          onclick="openSyncModal()"
+          class="px-4 py-2.5 rounded-xl font-mono text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition shrink-0"
+        >
+          ⚡ Sync clar
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Category Filter Pills -->
+  <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 text-xs font-mono">
+    <a
+      href="{% url 'stream' %}{% if search_query %}?q={{ search_query }}{% endif %}"
+      class="px-3.5 py-1.5 rounded-xl font-semibold transition shrink-0 {% if not active_kind %}bg-amber-500 text-slate-950 font-bold{% else %}bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800{% endif %}"
+    >
+      All Audio ({{ total_tracks }})
+    </a>
+    <a
+      href="{% url 'stream' %}?kind=track{% if search_query %}&q={{ search_query }}{% endif %}"
+      class="px-3.5 py-1.5 rounded-xl font-semibold transition shrink-0 {% if active_kind == 'track' %}bg-amber-500 text-slate-950 font-bold{% else %}bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800{% endif %}"
+    >
+      🎵 Tracks
+    </a>
+    <a
+      href="{% url 'stream' %}?kind=podcast_episode{% if search_query %}&q={{ search_query }}{% endif %}"
+      class="px-3.5 py-1.5 rounded-xl font-semibold transition shrink-0 {% if active_kind == 'podcast_episode' %}bg-amber-500 text-slate-950 font-bold{% else %}bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800{% endif %}"
+    >
+      🎙️ Podcasts (2.0)
+    </a>
+    <a
+      href="{% url 'stream' %}?kind=album{% if search_query %}&q={{ search_query }}{% endif %}"
+      class="px-3.5 py-1.5 rounded-xl font-semibold transition shrink-0 {% if active_kind == 'album' %}bg-amber-500 text-slate-950 font-bold{% else %}bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800{% endif %}"
+    >
+      💿 Releases / Albums
+    </a>
+  </div>
+
+  <!-- Audio Tracks Stream Grid -->
+  {% if tracks %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+      {% for track in tracks %}
+        <div class="group relative rounded-2xl bg-white dark:bg-[#0E1526] border border-slate-200 dark:border-slate-800 p-4 shadow-sm hover:shadow-xl hover:border-amber-500/40 transition-all duration-200 flex flex-col justify-between">
+          <div class="space-y-3">
+            <!-- Header: Cover Art + Meta -->
+            <div class="flex items-start gap-3">
+              <div class="relative w-16 h-16 rounded-xl overflow-hidden bg-slate-900 shrink-0 border border-slate-200 dark:border-slate-800">
+                <img
+                  src="{{ track.resolved_cover_art|default:'/static/img/logo_square_sm.png' }}"
+                  alt="{{ track.title }}"
+                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  onerror="this.src='/static/img/logo_square_sm.png'"
+                />
+                <!-- Quick Play Overlay Button -->
+                <button
+                  type="button"
+                  data-hear-play-btn
+                  data-track-id="{{ track.id }}"
+                  data-track-src="{% if track.blossom_url %}{{ track.blossom_url }}{% elif track.blossom_sha256 %}https://blossom.iyou.me/download/{{ track.blossom_sha256 }}{% elif track.enclosure_url %}{{ track.enclosure_url }}{% else %}{{ track.external_url }}{% endif %}"
+                  data-track-title="{{ track.title|escape }}"
+                  data-track-creator="{{ track.creator.display_name|escape }}"
+                  data-track-cover="{{ track.resolved_cover_art }}"
+                  data-track-is-blossom="{% if track.has_blossom %}true{% else %}false{% endif %}"
+                  data-track-is-direct="{% if track.has_blossom or track.has_enclosure %}true{% else %}false{% endif %}"
+                  data-track-ln="{{ track.creator.lightning_address }}"
+                  data-track-splits='{{ track.v4v_splits_json|safe }}'
+                  class="absolute inset-0 bg-slate-950/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                  title="Play Track"
+                >
+                  <span class="w-8 h-8 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center text-xs font-bold pl-0.5">▶</span>
+                </button>
+              </div>
+
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 text-[10px] font-mono mb-1">
+                  <span class="px-1.5 py-0.2 rounded font-semibold {% if track.has_blossom %}bg-amber-500/10 text-amber-500 border border-amber-500/20{% elif track.has_enclosure %}bg-emerald-500/10 text-emerald-500 border border-emerald-500/20{% else %}bg-slate-500/10 text-slate-400 border border-slate-500/20{% endif %}">
+                    {% if track.has_blossom %}⚡ Blossom{% elif track.has_enclosure %}🎙️ RSS{% else %}{{ track.get_external_provider_display }}{% endif %}
+                  </span>
+                  {% if track.formatted_duration %}
+                    <span class="text-slate-400">{{ track.formatted_duration }}</span>
+                  {% endif %}
+                </div>
+
+                <a href="{% url 'track_detail' track.id %}" class="block">
+                  <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate hover:text-amber-500 transition" title="{{ track.title }}">
+                    {{ track.title }}
+                  </h3>
+                </a>
+
+                <a href="{% url 'creator_detail' track.creator.handle %}" class="text-xs font-mono text-slate-500 dark:text-slate-400 hover:text-amber-500 truncate block">
+                  @{{ track.creator.handle }}
+                </a>
+              </div>
+            </div>
+
+            <!-- Album / Show context -->
+            {% if track.album_or_show %}
+              <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
+                <span class="text-slate-400 dark:text-slate-600">release:</span> {{ track.album_or_show }}
+              </div>
+            {% endif %}
+          </div>
+
+          <!-- Bottom Actions / V4V Split Pill -->
+          <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 font-mono text-xs">
+            <!-- V4V Split badge -->
+            {% if track.v4v_splits %}
+              <span class="inline-flex items-center gap-1 text-[11px] text-amber-500" title="{{ track.v4v_splits|length }} split recipients">
+                <span>⚡</span> {{ track.v4v_splits|length }} splits ({{ track.total_split_percentage }}%)
+              </span>
+            {% elif track.creator.lightning_address %}
+              <span class="inline-flex items-center gap-1 text-[11px] text-amber-500 truncate max-w-[120px]" title="{{ track.creator.lightning_address }}">
+                <span>⚡</span> {{ track.creator.lightning_address|truncatechars:14 }}
+              </span>
+            {% else %}
+              <span class="text-[11px] text-slate-400">Zero-Custody</span>
+            {% endif %}
+
+            <!-- Play / Open Trigger -->
+            <button
+              type="button"
+              data-hear-play-btn
+              data-track-id="{{ track.id }}"
+              data-track-src="{% if track.blossom_url %}{{ track.blossom_url }}{% elif track.blossom_sha256 %}https://blossom.iyou.me/download/{{ track.blossom_sha256 }}{% elif track.enclosure_url %}{{ track.enclosure_url }}{% else %}{{ track.external_url }}{% endif %}"
+              data-track-title="{{ track.title|escape }}"
+              data-track-creator="{{ track.creator.display_name|escape }}"
+              data-track-cover="{{ track.resolved_cover_art }}"
+              data-track-is-blossom="{% if track.has_blossom %}true{% else %}false{% endif %}"
+              data-track-is-direct="{% if track.has_blossom or track.has_enclosure %}true{% else %}false{% endif %}"
+              data-track-ln="{{ track.creator.lightning_address }}"
+              data-track-splits='{{ track.v4v_splits_json|safe }}'
+              class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold transition flex items-center gap-1 shrink-0"
+            >
+              <span>▶</span> Stream
+            </button>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="text-center py-16 px-4 rounded-3xl border border-dashed border-slate-300 dark:border-slate-800 space-y-3">
+      <div class="text-3xl">🎧</div>
+      <h3 class="text-base font-bold text-slate-800 dark:text-slate-200">No audio releases match your filter</h3>
+      <p class="text-xs font-mono text-slate-500 max-w-sm mx-auto">
+        {% if is_dependent_youth %}
+          Ring-fencing filter <code>{{ dep_bracket }}</code> is actively protecting your audio feed.
+        {% else %}
+          Sync sovereign creators from iyou_clar or seed demo audio tracks to start streaming.
+        {% endif %}
+      </p>
+      <div class="pt-2">
+        <button
+          type="button"
+          onclick="openSyncModal()"
+          class="px-4 py-2 rounded-xl text-xs font-mono font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 transition"
+        >
+          [ ⚡ + Sync from clar ]
+        </button>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

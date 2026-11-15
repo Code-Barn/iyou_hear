@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ track.title }} — @{{ creator.handle }} — iyou_hear{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+  <!-- Track Detail Card -->
+  <div class="rounded-3xl bg-white dark:bg-[#0E1526] border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
+    <div class="flex flex-col md:flex-row gap-8 items-start">
+      <!-- Big Cover Art -->
+      <div class="w-full sm:w-64 sm:h-64 rounded-3xl overflow-hidden bg-slate-900 border-2 border-amber-500/30 shadow-2xl shrink-0 relative group">
+        <img
+          src="{{ track.resolved_cover_art|default:'/static/img/logo_square_sm.png' }}"
+          alt="{{ track.title }}"
+          class="w-full h-full object-cover"
+          onerror="this.src='/static/img/logo_square_sm.png'"
+        />
+        <button
+          type="button"
+          data-hear-play-btn
+          data-track-id="{{ track.id }}"
+          data-track-src="{% if source_info.src %}{{ source_info.src }}{% elif track.blossom_url %}{{ track.blossom_url }}{% elif track.blossom_sha256 %}https://blossom.iyou.me/download/{{ track.blossom_sha256 }}{% elif track.enclosure_url %}{{ track.enclosure_url }}{% else %}{{ track.external_url }}{% endif %}"
+          data-track-title="{{ track.title|escape }}"
+          data-track-creator="{{ creator.display_name|escape }}"
+          data-track-cover="{{ track.resolved_cover_art }}"
+          data-track-is-blossom="{% if source_info.is_blossom %}true{% else %}false{% endif %}"
+          data-track-is-direct="{% if source_info.is_direct_audio %}true{% else %}false{% endif %}"
+          data-track-ln="{{ creator.lightning_address }}"
+          data-track-splits='{{ track.v4v_splits_json|safe }}'
+          class="absolute inset-0 bg-slate-950/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+        >
+          <span class="w-16 h-16 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center text-2xl font-bold pl-1 shadow-lg shadow-amber-500/40">
+            ▶
+          </span>
+        </button>
+      </div>
+
+      <!-- Track Information & Metadata -->
+      <div class="space-y-4 flex-1 min-w-0">
+        <div>
+          <div class="flex items-center gap-2 mb-2 flex-wrap">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-amber-500/10 text-amber-500 border border-amber-500/30">
+              {{ source_info.badge }}
+            </span>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-mono text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+              {{ track.get_kind_display }}
+            </span>
+            {% if track.formatted_duration %}
+              <span class="text-xs font-mono text-slate-400">⏱ {{ track.formatted_duration }}</span>
+            {% endif %}
+          </div>
+
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            {{ track.title }}
+          </h1>
+
+          <div class="mt-1 flex items-center gap-2">
+            <span class="text-slate-400 text-sm">by</span>
+            <a href="{% url 'creator_detail' creator.handle %}" class="text-base font-bold text-amber-500 hover:underline">
+              {{ creator.display_name }} (@{{ creator.handle }})
+            </a>
+          </div>
+
+          {% if track.album_or_show %}
+            <p class="text-xs font-mono text-slate-500 mt-1">
+              Part of: <span class="text-slate-700 dark:text-slate-300 font-semibold">{{ track.album_or_show }}</span>
+            </p>
+          {% endif %}
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex items-center gap-3 pt-2 flex-wrap">
+          <button
+            type="button"
+            data-hear-play-btn
+            data-track-id="{{ track.id }}"
+            data-track-src="{% if source_info.src %}{{ source_info.src }}{% elif track.blossom_url %}{{ track.blossom_url }}{% elif track.blossom_sha256 %}https://blossom.iyou.me/download/{{ track.blossom_sha256 }}{% elif track.enclosure_url %}{{ track.enclosure_url }}{% else %}{{ track.external_url }}{% endif %}"
+            data-track-title="{{ track.title|escape }}"
+            data-track-creator="{{ creator.display_name|escape }}"
+            data-track-cover="{{ track.resolved_cover_art }}"
+            data-track-is-blossom="{% if source_info.is_blossom %}true{% else %}false{% endif %}"
+            data-track-is-direct="{% if source_info.is_direct_audio %}true{% else %}false{% endif %}"
+            data-track-ln="{{ creator.lightning_address }}"
+            data-track-splits='{{ track.v4v_splits_json|safe }}'
+            class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-mono text-xs font-bold transition flex items-center gap-2 shadow-lg shadow-amber-500/20"
+          >
+            <span>▶</span> <span>Stream Audio Now</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="window.HearPlayer.toggleV4VDrawer(true)"
+            class="px-4 py-2.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 border border-amber-500/30 font-mono text-xs font-bold transition flex items-center gap-1.5"
+          >
+            <span>⚡</span> <span>Boost &amp; Splits</span>
+          </button>
+
+          {% if track.external_url %}
+            <a
+              href="{{ track.external_url }}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="{% if is_dependent_youth %}dep-interstitial-guard{% endif %} px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-mono text-xs transition inline-flex items-center gap-1"
+            >
+              <span>External Link ({{ track.get_external_provider_display }})</span>
+              <span>↗</span>
+            </a>
+          {% endif %}
+        </div>
+
+        <!-- Wire Integrity Strip -->
+        <div class="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-1 font-mono text-xs text-slate-400">
+          {% if track.blossom_sha256 %}
+            <div class="truncate">
+              <span class="text-slate-500">BUD-01 SHA256:</span>
+              <code class="text-amber-500 font-bold">{{ track.blossom_sha256 }}</code>
+            </div>
+          {% endif %}
+          {% if track.enclosure_url %}
+            <div class="truncate">
+              <span class="text-slate-500">Enclosure Stream:</span>
+              <span class="text-slate-300">{{ track.enclosure_url }}</span>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Podcasting 2.0 V4V Split Breakdown Table -->
+  <div class="rounded-3xl bg-white dark:bg-[#0E1526] border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+    <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+      <div class="flex items-center gap-2">
+        <span class="text-xl">⚡</span>
+        <h2 class="text-base font-bold text-slate-900 dark:text-white font-mono">
+          Podcasting 2.0 Value-for-Value Split Table
+        </h2>
+      </div>
+      <span class="text-xs font-mono font-bold text-amber-500">
+        Total Attested: {{ track.total_split_percentage }}%
+      </span>
+    </div>
+
+    {% if track.v4v_splits %}
+      <div class="divide-y divide-slate-100 dark:divide-slate-800 font-mono text-xs">
+        {% for split in track.v4v_splits %}
+          <div class="py-3 flex items-center justify-between gap-4">
+            <div class="min-w-0">
+              <div class="font-bold text-slate-900 dark:text-white truncate">
+                {{ split.name|default:"Split Recipient" }}
+                {% if split.fee %}
+                  <span class="ml-1 text-[10px] px-1 py-0.2 rounded bg-slate-500/20 text-slate-400">fee</span>
+                {% endif %}
+              </div>
+              <div class="text-[11px] text-slate-400 truncate">
+                {{ split.type }}: {{ split.address }}
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="text-sm font-bold text-amber-500">{{ split.split }}%</span>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% elif creator.lightning_address %}
+      <div class="py-3 flex items-center justify-between gap-4 font-mono text-xs">
+        <div>
+          <div class="font-bold text-slate-900 dark:text-white">{{ creator.display_name }} (Direct Artist Route)</div>
+          <div class="text-[11px] text-slate-400">{{ creator.lightning_address }}</div>
+        </div>
+        <span class="text-sm font-bold text-amber-500">100%</span>
+      </div>
+    {% else %}
+      <p class="text-xs font-mono text-slate-400 py-4">
+        Zero-custody release: No V4V split recipients or Lightning address attested.
+      </p>
+    {% endif %}
+  </div>
+
+  <!-- More from this Creator -->
+  {% if sibling_tracks %}
+    <div class="space-y-4">
+      <h2 class="text-base font-bold text-slate-900 dark:text-white font-mono flex items-center gap-2">
+        <span>🎧 More from @{{ creator.handle }}</span>
+      </h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+        {% for sib in sibling_tracks %}
+          <a
+            href="{% url 'track_detail' sib.id %}"
+            class="p-4 rounded-2xl bg-white dark:bg-[#0E1526] border border-slate-200 dark:border-slate-800 hover:border-amber-500/40 transition block group"
+          >
+            <div class="flex items-center gap-3">
+              <img
+                src="{{ sib.resolved_cover_art|default:'/static/img/logo_square_sm.png' }}"
+                alt="{{ sib.title }}"
+                class="w-12 h-12 rounded-xl object-cover bg-slate-900 shrink-0"
+              />
+              <div class="min-w-0 flex-1">
+                <h4 class="text-xs font-bold text-slate-900 dark:text-white truncate group-hover:text-amber-500 transition">
+                  {{ sib.title }}
+                </h4>
+                <span class="text-[10px] font-mono text-slate-400 block truncate">
+                  {{ sib.get_kind_display }} {% if sib.formatted_duration %}• {{ sib.formatted_duration }}{% endif %}
+                </span>
+              </div>
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

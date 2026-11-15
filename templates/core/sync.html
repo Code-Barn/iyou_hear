@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Sync Audio Creator — iyou_hear{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-8">
+  <div class="space-y-2">
+    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-500 text-xs font-mono font-bold">
+      <span>⚡ Podcasting 2.0 &amp; iyou_clar Directory</span>
+    </div>
+    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+      Ingest Creator Manifest
+    </h1>
+    <p class="text-xs sm:text-sm font-mono text-slate-500 dark:text-slate-400">
+      Synchronize creator metadata, audio platform links, and Podcasting 2.0 XML feeds with V4V split routing from the canonical directory.
+    </p>
+  </div>
+
+  <div class="rounded-3xl bg-white dark:bg-[#0E1526] border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
+    <form method="POST" action="{% url 'sync_creator' %}" class="space-y-6">
+      {% csrf_token %}
+
+      <div class="space-y-1">
+        <label for="handle-input" class="block text-xs font-bold font-mono text-slate-700 dark:text-slate-300">
+          Sovereign Creator @handle
+        </label>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 font-mono">@</span>
+          <input
+            type="text"
+            id="handle-input"
+            name="handle"
+            value="{{ handle }}"
+            required
+            placeholder="elena_dance"
+            class="w-full pl-9 pr-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm font-mono focus:outline-none focus:border-amber-500"
+          />
+        </div>
+        <p class="text-[11px] font-mono text-slate-400">
+          Example handles: <code>elena_dance</code>, <code>cosmicensemble</code>, <code>sovereignbeats</code>
+        </p>
+      </div>
+
+      <div class="space-y-1">
+        <label for="clar-base-input" class="block text-xs font-bold font-mono text-slate-700 dark:text-slate-300">
+          iyou_clar Directory Base URL (Optional Override)
+        </label>
+        <input
+          type="url"
+          id="clar-base-input"
+          name="clar_base_url"
+          placeholder="{{ clar_base_url }}"
+          class="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-mono focus:outline-none focus:border-amber-500"
+        />
+        <p class="text-[11px] font-mono text-slate-400">
+          Default: <code class="text-amber-500">{{ clar_base_url }}</code>
+        </p>
+      </div>
+
+      <div class="pt-2">
+        <button
+          type="submit"
+          class="w-full py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-mono text-sm font-bold shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2"
+        >
+          <span>⚡</span>
+          <span>Fetch Manifest &amp; Sync Discography</span>
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Zero-Custody Architectural Invariants Card -->
+  <div class="rounded-2xl bg-amber-500/5 border border-amber-500/20 p-5 space-y-2 text-xs font-mono text-slate-600 dark:text-slate-300">
+    <div class="font-bold text-amber-500 flex items-center gap-1.5">
+      <span>🛡️ Zero-Custody Architectural Invariant (OMNI-CREATOR-SPEC-V1 §4.2)</span>
+    </div>
+    <p class="leading-relaxed">
+      iyou_hear stores strictly metadata: cryptographic SHA-256 hashes, stream enclosure URLs, and Podcasting 2.0 split routing trees.
+      No raw binary MP3/FLAC/OGG files are held in relational databases or local storage disks.
+    </p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}@{{ creator.handle }} ({{ creator.display_name }}) — iyou_hear{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+  <!-- Creator Profile Hero -->
+  <div class="rounded-3xl bg-white dark:bg-[#0E1526] border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
+    <div class="flex flex-col sm:flex-row items-start sm:items-center gap-6">
+      <img
+        src="{{ creator.avatar_url|default:'/static/img/logo_square_sm.png' }}"
+        alt="{{ creator.display_name }}"
+        class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover bg-slate-900 border-2 border-amber-500/40 shadow-xl shrink-0"
+        onerror="this.src='/static/img/logo_square_sm.png'"
+      />
+      <div class="space-y-2 flex-1 min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            {{ creator.display_name }}
+          </h1>
+          <span class="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-amber-500/10 text-amber-500 border border-amber-500/20">
+            @{{ creator.handle }}
+          </span>
+          <span class="px-2 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+            Attested in clar
+          </span>
+        </div>
+
+        <!-- Wire Identity Metadata -->
+        <div class="space-y-1 text-xs font-mono text-slate-500 dark:text-slate-400">
+          {% if creator.did %}
+            <div class="truncate max-w-lg">
+              <span class="text-slate-400">DID:</span> <span class="text-slate-700 dark:text-slate-300">{{ creator.did }}</span>
+            </div>
+          {% endif %}
+          {% if creator.nostr_pubkey %}
+            <div class="truncate max-w-lg">
+              <span class="text-slate-400">Nostr:</span> <span class="text-slate-700 dark:text-slate-300 font-mono">{{ creator.nostr_pubkey }}</span>
+            </div>
+          {% endif %}
+          {% if creator.lightning_address %}
+            <div class="flex items-center gap-2">
+              <span class="text-amber-500 font-bold">⚡ V4V Lightning:</span>
+              <code class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-900 text-amber-500 border border-amber-500/30 font-bold">
+                {{ creator.lightning_address }}
+              </code>
+            </div>
+          {% endif %}
+          {% if creator.rss_feed_url %}
+            <div class="truncate max-w-lg">
+              <span class="text-slate-400">Podcast RSS:</span>
+              <a href="{{ creator.rss_feed_url }}" target="_blank" rel="noopener noreferrer" class="text-amber-500 hover:underline">
+                {{ creator.rss_feed_url }}
+              </a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div class="flex flex-col sm:flex-row gap-2 shrink-0">
+        <form method="POST" action="{% url 'sync_creator' %}">
+          {% csrf_token %}
+          <input type="hidden" name="handle" value="{{ creator.handle }}">
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl text-xs font-mono font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 transition"
+            title="Refresh manifest &amp; feeds from iyou_clar"
+          >
+            ⚡ Re-Sync
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audio Releases & Episodes Table -->
+  <div class="space-y-4">
+    <div class="flex items-center justify-between">
+      <h2 class="text-lg font-bold text-slate-900 dark:text-white tracking-tight flex items-center gap-2 font-mono">
+        <span>💿 Discography &amp; Episodes ({{ tracks.count }})</span>
+      </h2>
+    </div>
+
+    {% if tracks %}
+      <div class="space-y-2">
+        {% for track in tracks %}
+          <div class="rounded-2xl bg-white dark:bg-[#0E1526] border border-slate-200 dark:border-slate-800 p-4 hover:border-amber-500/40 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <img
+                src="{{ track.resolved_cover_art|default:'/static/img/logo_square_sm.png' }}"
+                alt="{{ track.title }}"
+                class="w-12 h-12 rounded-xl object-cover bg-slate-900 border border-slate-200 dark:border-slate-800 shrink-0"
+                onerror="this.src='/static/img/logo_square_sm.png'"
+              />
+              <div class="min-w-0">
+                <a href="{% url 'track_detail' track.id %}" class="block">
+                  <h3 class="text-sm font-bold text-slate-900 dark:text-white truncate hover:text-amber-500 transition">
+                    {{ track.title }}
+                  </h3>
+                </a>
+                <div class="flex items-center gap-2 text-xs font-mono text-slate-400 truncate">
+                  <span class="text-slate-500">{{ track.get_kind_display }}</span>
+                  {% if track.album_or_show %}
+                    <span>•</span>
+                    <span class="truncate">{{ track.album_or_show }}</span>
+                  {% endif %}
+                  {% if track.formatted_duration %}
+                    <span>•</span>
+                    <span>{{ track.formatted_duration }}</span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+
+            <!-- Badges & Play -->
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold {% if track.has_blossom %}bg-amber-500/10 text-amber-500 border border-amber-500/20{% elif track.has_enclosure %}bg-emerald-500/10 text-emerald-500 border border-emerald-500/20{% else %}bg-slate-500/10 text-slate-400 border border-slate-500/20{% endif %}">
+                {% if track.has_blossom %}⚡ Blossom Direct{% elif track.has_enclosure %}🎙️ RSS Stream{% else %}{{ track.get_external_provider_display }}{% endif %}
+              </span>
+
+              {% if track.v4v_splits %}
+                <span class="hidden md:inline-flex px-2 py-0.5 rounded text-[10px] font-mono text-amber-500 bg-amber-500/10 border border-amber-500/20">
+                  ⚡ {{ track.v4v_splits|length }} Splits
+                </span>
+              {% endif %}
+
+              <button
+                type="button"
+                data-hear-play-btn
+                data-track-id="{{ track.id }}"
+                data-track-src="{% if track.blossom_url %}{{ track.blossom_url }}{% elif track.blossom_sha256 %}https://blossom.iyou.me/download/{{ track.blossom_sha256 }}{% elif track.enclosure_url %}{{ track.enclosure_url }}{% else %}{{ track.external_url }}{% endif %}"
+                data-track-title="{{ track.title|escape }}"
+                data-track-creator="{{ track.creator.display_name|escape }}"
+                data-track-cover="{{ track.resolved_cover_art }}"
+                data-track-is-blossom="{% if track.has_blossom %}true{% else %}false{% endif %}"
+                data-track-is-direct="{% if track.has_blossom or track.has_enclosure %}true{% else %}false{% endif %}"
+                data-track-ln="{{ track.creator.lightning_address }}"
+                data-track-splits='{{ track.v4v_splits_json|safe }}'
+                class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-mono text-xs font-bold transition flex items-center gap-1.5 shadow-sm shadow-amber-500/20"
+              >
+                <span>▶</span> <span>Play</span>
+              </button>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="text-center py-12 px-4 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 font-mono text-xs text-slate-500">
+        No tracks currently indexed for this creator.
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

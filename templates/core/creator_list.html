@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Creators &amp; Shows — iyou_hear{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Section Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+    <div>
+      <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
+        <span>🎙️ Sovereign Audio Creators &amp; Podcasts</span>
+      </h1>
+      <p class="text-xs font-mono text-slate-500 dark:text-slate-400 mt-1">
+        Attested via iyou_clar with direct Value-for-Value payment routes.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        onclick="openSyncModal()"
+        class="px-4 py-2 rounded-xl text-xs font-mono font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 transition shadow-sm"
+      >
+        [ ⚡ + Sync from clar ]
+      </button>
+    </div>
+  </div>
+
+  <!-- Search Filter -->
+  <form method="GET" action="{% url 'creator_list' %}" class="max-w-md">
+    <div class="relative">
+      <input
+        type="text"
+        name="q"
+        value="{{ search_query }}"
+        placeholder="Search creator by name or @handle..."
+        class="w-full pl-9 pr-4 py-2 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs font-mono focus:outline-none focus:border-amber-500"
+      />
+      <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-xs">🔍</span>
+    </div>
+  </form>
+
+  <!-- Creator Grid -->
+  {% if creators %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+      {% for creator in creators %}
+        <div class="rounded-2xl bg-white dark:bg-[#0E1526] border border-slate-200 dark:border-slate-800 p-5 shadow-sm hover:shadow-xl hover:border-amber-500/40 transition-all flex flex-col justify-between">
+          <div class="flex items-start gap-3">
+            <img
+              src="{{ creator.avatar_url|default:'/static/img/logo_square_sm.png' }}"
+              alt="{{ creator.display_name }}"
+              class="w-14 h-14 rounded-2xl object-cover bg-slate-900 border border-slate-200 dark:border-slate-800 shrink-0"
+              onerror="this.src='/static/img/logo_square_sm.png'"
+            />
+            <div class="min-w-0 flex-1">
+              <a href="{% url 'creator_detail' creator.handle %}" class="block">
+                <h3 class="font-bold text-slate-900 dark:text-white text-sm truncate hover:text-amber-500 transition">
+                  {{ creator.display_name }}
+                </h3>
+              </a>
+              <span class="text-xs font-mono text-slate-400 block truncate">
+                @{{ creator.handle }}
+              </span>
+
+              <div class="mt-2 flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800">
+                  {{ creator.tracks.count }} releases
+                </span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-500/10 text-amber-500 border border-amber-500/20">
+                  {{ creator.get_safety_tier_display }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Footer Details -->
+          <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs font-mono">
+            {% if creator.lightning_address %}
+              <span class="text-[11px] text-amber-500 truncate max-w-[160px]" title="{{ creator.lightning_address }}">
+                ⚡ {{ creator.lightning_address }}
+              </span>
+            {% else %}
+              <span class="text-[11px] text-slate-400">Zero-Custody</span>
+            {% endif %}
+
+            <a
+              href="{% url 'creator_detail' creator.handle %}"
+              class="px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 hover:bg-amber-500 hover:text-slate-950 text-slate-700 dark:text-slate-300 font-bold transition shrink-0"
+            >
+              Catalog →
+            </a>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="text-center py-16 px-4 rounded-3xl border border-dashed border-slate-300 dark:border-slate-800 space-y-3">
+      <div class="text-3xl">🎙️</div>
+      <h3 class="text-base font-bold text-slate-800 dark:text-slate-200">No creators found</h3>
+      <p class="text-xs font-mono text-slate-500 max-w-sm mx-auto">
+        Sync creators from iyou_clar or click seed demo audio to populate the mesh catalog.
+      </p>
+      <div class="pt-2">
+        <button
+          type="button"
+          onclick="openSyncModal()"
+          class="px-4 py-2 rounded-xl text-xs font-mono font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 transition"
+        >
+          [ ⚡ + Sync from clar ]
+        </button>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

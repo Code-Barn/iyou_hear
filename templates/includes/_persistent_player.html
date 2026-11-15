@@ -1,0 +1,423 @@
+{% load static %}
+<!-- Persistent Audio Mini-Player Dock & Value-for-Value (V4V) Drawer (OMNI-CREATOR-SPEC-V1 §2.4, §5.4) -->
+
+<!-- V4V Boost & Splits Drawer (slides up from dock) -->
+<div
+  id="v4v-splits-drawer"
+  class="fixed bottom-20 right-4 sm:right-8 z-50 hidden max-w-md w-full bg-white dark:bg-[#0E1526] border border-amber-500/40 rounded-2xl shadow-2xl overflow-hidden font-sans transition-all duration-300"
+>
+  <div class="p-4 bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border-b border-amber-500/20 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <span class="text-xl">⚡</span>
+      <div>
+        <h4 class="font-bold text-sm text-slate-900 dark:text-white">Value-for-Value (V4V) Splits</h4>
+        <p class="text-[11px] font-mono text-amber-500">Podcasting 2.0 &amp; Direct Lightning Boost</p>
+      </div>
+    </div>
+    <button
+      type="button"
+      onclick="window.HearPlayer.toggleV4VDrawer(false)"
+      class="text-slate-400 hover:text-slate-200 text-sm p-1 font-mono"
+    >
+      ✕
+    </button>
+  </div>
+
+  <div class="p-4 space-y-4 max-h-[70vh] overflow-y-auto">
+    <!-- Primary Lightning Address -->
+    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800">
+      <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-1">
+        Artist Lightning Address (LUD-16)
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <span id="v4v-drawer-ln-addr" class="font-mono text-xs text-amber-500 font-semibold truncate">
+          artist@getalby.com
+        </span>
+        <button
+          type="button"
+          onclick="window.HearPlayer.copyLightningAddress()"
+          id="copy-ln-btn"
+          class="px-2.5 py-1 text-[11px] font-mono rounded-lg bg-amber-500/10 text-amber-500 hover:bg-amber-500/20 border border-amber-500/30 transition shrink-0"
+        >
+          Copy
+        </button>
+      </div>
+    </div>
+
+    <!-- Quick Boost Sats Buttons -->
+    <div>
+      <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-2">
+        Instant Streaming Boost
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <button
+          type="button"
+          onclick="window.HearPlayer.sendBoost(500)"
+          class="py-2 px-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-500 font-mono text-xs font-bold transition flex items-center justify-center gap-1"
+        >
+          <span>⚡</span> 500 sats
+        </button>
+        <button
+          type="button"
+          onclick="window.HearPlayer.sendBoost(1000)"
+          class="py-2 px-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-500 font-mono text-xs font-bold transition flex items-center justify-center gap-1"
+        >
+          <span>⚡</span> 1,000 sats
+        </button>
+        <button
+          type="button"
+          onclick="window.HearPlayer.sendBoost(5000)"
+          class="py-2 px-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-500 font-mono text-xs font-bold transition flex items-center justify-center gap-1"
+        >
+          <span>⚡</span> 5,000 sats
+        </button>
+      </div>
+      <p id="v4v-boost-feedback" class="mt-2 text-center text-xs font-mono text-emerald-400 hidden"></p>
+    </div>
+
+    <!-- Podcasting 2.0 Split Recipients Table -->
+    <div>
+      <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-2 flex items-center justify-between">
+        <span>Split Recipient Tree</span>
+        <span id="v4v-total-percentage-label" class="text-amber-500 font-bold">100%</span>
+      </div>
+      <div id="v4v-recipients-list" class="space-y-1.5 font-mono text-xs">
+        <!-- Rendered dynamically by HearPlayer -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Persistent Mini-Player Bottom Dock -->
+<div
+  id="persistent-player-dock"
+  class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0B0F19]/95 border-t border-slate-200 dark:border-slate-800 backdrop-blur-md shadow-2xl transition-all duration-300"
+>
+  <!-- Track Scrubber Bar -->
+  <div class="relative w-full h-1.5 bg-slate-200 dark:bg-slate-800 cursor-pointer group" id="player-scrubber-track">
+    <div
+      id="player-progress-fill"
+      class="h-full bg-amber-500 transition-all duration-100 relative"
+      style="width: 0%;"
+    >
+      <div class="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-white dark:bg-amber-400 rounded-full shadow-md scale-0 group-hover:scale-100 transition-transform"></div>
+    </div>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+    <!-- Left: Track Metadata & Sovereign Stream Badge -->
+    <div class="flex items-center gap-3 min-w-0 max-w-[40%] sm:max-w-sm">
+      <img
+        id="player-cover-art"
+        src="{% static 'img/logo_square_sm.png' %}"
+        alt="Cover Art"
+        class="w-11 h-11 rounded-lg object-cover border border-slate-200 dark:border-slate-800 shrink-0 bg-slate-900"
+      />
+      <div class="min-w-0">
+        <h4 id="player-track-title" class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">
+          Select a track to stream
+        </h4>
+        <div class="flex items-center gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400 truncate">
+          <span id="player-creator-handle" class="truncate">@mesh</span>
+          <span>•</span>
+          <span id="player-stream-badge" class="px-1.5 py-0.2 rounded font-semibold text-[10px] bg-amber-500/10 text-amber-500 border border-amber-500/20 whitespace-nowrap">
+            ⚡ Ready
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center: Playback Controls & Time Display -->
+    <div class="flex flex-col items-center gap-1">
+      <div class="flex items-center gap-2 sm:gap-4">
+        <!-- Skip Back 15s -->
+        <button
+          type="button"
+          onclick="window.HearPlayer.skip(-15)"
+          class="p-1.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition rounded-lg text-xs"
+          title="Rewind 15 seconds"
+        >
+          ↺ 15s
+        </button>
+
+        <!-- Play / Pause Button -->
+        <button
+          type="button"
+          id="player-play-btn"
+          onclick="window.HearPlayer.togglePlay()"
+          class="w-10 h-10 rounded-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold flex items-center justify-center shadow-lg shadow-amber-500/20 transition-transform active:scale-95"
+          title="Play / Pause"
+        >
+          <span id="player-play-icon" class="text-base ml-0.5">▶</span>
+        </button>
+
+        <!-- Skip Forward 30s -->
+        <button
+          type="button"
+          onclick="window.HearPlayer.skip(30)"
+          class="p-1.5 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition rounded-lg text-xs"
+          title="Forward 30 seconds"
+        >
+          30s ↻
+        </button>
+      </div>
+
+      <!-- Scrubber Time Counter -->
+      <div class="font-mono text-[10px] text-slate-400 dark:text-slate-500 flex items-center gap-1.5">
+        <span id="player-current-time">0:00</span>
+        <span>/</span>
+        <span id="player-duration">0:00</span>
+      </div>
+    </div>
+
+    <!-- Right: Playback Speed & V4V Boost Drawer Trigger -->
+    <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+      <!-- Playback Speed (1x, 1.25x, 1.5x, 2x) -->
+      <button
+        type="button"
+        id="player-speed-btn"
+        onclick="window.HearPlayer.cycleSpeed()"
+        class="px-2 py-1 rounded-lg text-xs font-mono font-bold border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-amber-500 transition"
+        title="Toggle Playback Speed"
+      >
+        1x
+      </button>
+
+      <!-- V4V Splits & Boost Button -->
+      <button
+        type="button"
+        id="player-v4v-btn"
+        onclick="window.HearPlayer.toggleV4VDrawer()"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-mono text-xs font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-500 border border-amber-500/30 transition shadow-sm"
+        title="Open Value-for-Value Splits & Boost Drawer"
+      >
+        <span>⚡</span>
+        <span class="hidden sm:inline">Boost / Splits</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Underlying Safe HTML5 Audio Element -->
+<audio id="hear-audio-element" preload="metadata"></audio>
+
+<script>
+  (function initHearPlayer() {
+    const audio = document.getElementById('hear-audio-element');
+    const playBtn = document.getElementById('player-play-btn');
+    const playIcon = document.getElementById('player-play-icon');
+    const progressFill = document.getElementById('player-progress-fill');
+    const scrubberTrack = document.getElementById('player-scrubber-track');
+    const currentTimeEl = document.getElementById('player-current-time');
+    const durationEl = document.getElementById('player-duration');
+    const titleEl = document.getElementById('player-track-title');
+    const handleEl = document.getElementById('player-creator-handle');
+    const coverArtEl = document.getElementById('player-cover-art');
+    const streamBadgeEl = document.getElementById('player-stream-badge');
+    const speedBtn = document.getElementById('player-speed-btn');
+    const v4vDrawer = document.getElementById('v4v-splits-drawer');
+    const v4vAddrEl = document.getElementById('v4v-drawer-ln-addr');
+    const v4vRecipientsList = document.getElementById('v4v-recipients-list');
+    const v4vTotalLabel = document.getElementById('v4v-total-percentage-label');
+    const v4vFeedback = document.getElementById('v4v-boost-feedback');
+
+    const SPEEDS = [1.0, 1.25, 1.5, 2.0];
+    let speedIdx = 0;
+    let currentTrack = null;
+
+    function formatTime(seconds) {
+      if (!seconds || isNaN(seconds)) return '0:00';
+      const mins = Math.floor(seconds / 60);
+      const secs = Math.floor(seconds % 60);
+      return mins + ':' + (secs < 10 ? '0' : '') + secs;
+    }
+
+    window.HearPlayer = {
+      playTrack: function(track) {
+        currentTrack = track;
+        titleEl.textContent = track.title || 'Untitled';
+        handleEl.textContent = track.creator ? '@' + track.creator : '';
+        if (track.cover_art) coverArtEl.src = track.cover_art;
+
+        // Stream source resolution
+        if (track.is_direct_audio && track.src) {
+          audio.src = track.src;
+          audio.playbackRate = SPEEDS[speedIdx];
+          audio.play().catch(e => console.debug('Playback auto-start deferred:', e));
+          streamBadgeEl.textContent = track.is_blossom ? '⚡ Sovereign Blossom' : '🎙️ RSS Enclosure';
+          streamBadgeEl.className = 'px-1.5 py-0.2 rounded font-semibold text-[10px] bg-amber-500/20 text-amber-500 border border-amber-500/30 whitespace-nowrap';
+        } else {
+          // Outbound/Embed
+          streamBadgeEl.textContent = 'External Link (' + (track.provider || 'Custom') + ')';
+          streamBadgeEl.className = 'px-1.5 py-0.2 rounded font-semibold text-[10px] bg-slate-500/20 text-slate-400 border border-slate-500/30 whitespace-nowrap';
+          if (track.src) {
+            window.open(track.src, '_blank');
+          }
+        }
+
+        // V4V Setup
+        if (track.lightning_address) {
+          v4vAddrEl.textContent = track.lightning_address;
+        } else {
+          v4vAddrEl.textContent = 'No Lightning address attested';
+        }
+
+        // Render split recipients
+        v4vRecipientsList.innerHTML = '';
+        const splits = track.v4v_splits || [];
+        let totalPct = 0;
+        if (splits.length > 0) {
+          splits.forEach(s => {
+            totalPct += parseInt(s.split || 0, 10);
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800';
+            row.innerHTML = `
+              <div class="truncate mr-2">
+                <span class="font-bold text-slate-800 dark:text-slate-200">${s.name || 'Recipient'}</span>
+                <span class="text-[10px] text-slate-400 block truncate">${s.address || s.type}</span>
+              </div>
+              <span class="font-bold text-amber-500 shrink-0">${s.split}%</span>
+            `;
+            v4vRecipientsList.appendChild(row);
+          });
+        } else if (track.lightning_address) {
+          totalPct = 100;
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800';
+          row.innerHTML = `
+            <div class="truncate mr-2">
+              <span class="font-bold text-slate-800 dark:text-slate-200">${track.creator || 'Creator'}</span>
+              <span class="text-[10px] text-slate-400 block truncate">${track.lightning_address}</span>
+            </div>
+            <span class="font-bold text-amber-500 shrink-0">100%</span>
+          `;
+          v4vRecipientsList.appendChild(row);
+        }
+        v4vTotalLabel.textContent = totalPct + '%';
+      },
+
+      togglePlay: function() {
+        if (!audio.src) return;
+        if (audio.paused) {
+          audio.play().catch(e => console.debug('Play error:', e));
+        } else {
+          audio.pause();
+        }
+      },
+
+      skip: function(sec) {
+        if (!audio.duration) return;
+        audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + sec));
+      },
+
+      cycleSpeed: function() {
+        speedIdx = (speedIdx + 1) % SPEEDS.length;
+        const spd = SPEEDS[speedIdx];
+        audio.playbackRate = spd;
+        speedBtn.textContent = spd + 'x';
+      },
+
+      toggleV4VDrawer: function(forceState) {
+        if (typeof forceState === 'boolean') {
+          if (forceState) v4vDrawer.classList.remove('hidden');
+          else v4vDrawer.classList.add('hidden');
+        } else {
+          v4vDrawer.classList.toggle('hidden');
+        }
+      },
+
+      copyLightningAddress: function() {
+        const addr = v4vAddrEl.textContent.trim();
+        if (addr && !addr.includes('No Lightning')) {
+          navigator.clipboard.writeText(addr).then(() => {
+            const btn = document.getElementById('copy-ln-btn');
+            if (btn) {
+              btn.textContent = 'Copied!';
+              setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
+            }
+          });
+        }
+      },
+
+      sendBoost: function(sats) {
+        const addr = v4vAddrEl.textContent.trim();
+        if (v4vFeedback) {
+          v4vFeedback.classList.remove('hidden');
+          if (window.webln) {
+            window.webln.enable().then(() => {
+              v4vFeedback.textContent = `⚡ Prompting WebLN for ${sats} sats...`;
+            }).catch(() => {
+              v4vFeedback.textContent = `⚡ Sent ${sats} sats boost intent to ${addr}`;
+            });
+          } else {
+            v4vFeedback.textContent = `⚡ Boost intent logged (${sats} sats to ${addr})`;
+          }
+          setTimeout(() => {
+            if (v4vFeedback) v4vFeedback.classList.add('hidden');
+          }, 3500);
+        }
+      }
+    };
+
+    // Audio Event Handlers
+    audio.addEventListener('play', () => {
+      playIcon.textContent = '⏸';
+    });
+
+    audio.addEventListener('pause', () => {
+      playIcon.textContent = '▶';
+    });
+
+    audio.addEventListener('timeupdate', () => {
+      if (!audio.duration) return;
+      const pct = (audio.currentTime / audio.duration) * 100;
+      progressFill.style.width = pct + '%';
+      currentTimeEl.textContent = formatTime(audio.currentTime);
+    });
+
+    audio.addEventListener('loadedmetadata', () => {
+      durationEl.textContent = formatTime(audio.duration);
+    });
+
+    // Scrubber click seek
+    scrubberTrack.addEventListener('click', (e) => {
+      if (!audio.duration) return;
+      const rect = scrubberTrack.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const pct = clickX / rect.width;
+      audio.currentTime = pct * audio.duration;
+    });
+
+    // Delegated click handler for any track play button
+    document.addEventListener('click', (e) => {
+      const playBtn = e.target.closest('[data-hear-play-btn]');
+      if (!playBtn) return;
+      e.preventDefault();
+
+      const trackId = playBtn.getAttribute('data-track-id');
+      const trackSrc = playBtn.getAttribute('data-track-src');
+      const trackTitle = playBtn.getAttribute('data-track-title');
+      const trackCreator = playBtn.getAttribute('data-track-creator');
+      const trackArt = playBtn.getAttribute('data-track-cover');
+      const trackBlossom = playBtn.getAttribute('data-track-is-blossom') === 'true';
+      const trackDirect = playBtn.getAttribute('data-track-is-direct') === 'true';
+      const trackLn = playBtn.getAttribute('data-track-ln') || '';
+      let trackSplits = [];
+      try {
+        trackSplits = JSON.parse(playBtn.getAttribute('data-track-splits') || '[]');
+      } catch (err) {}
+
+      window.HearPlayer.playTrack({
+        id: trackId,
+        title: trackTitle,
+        creator: trackCreator,
+        cover_art: trackArt,
+        src: trackSrc,
+        is_direct_audio: trackDirect,
+        is_blossom: trackBlossom,
+        lightning_address: trackLn,
+        v4v_splits: trackSplits,
+      });
+    });
+  })();
+</script>

@@ -1,0 +1,19 @@
+<!-- Tailwind Safe Initialization - Prevents runtime crashes -->
+<script>
+if (typeof tailwind !== 'undefined') {
+    tailwind.config = { 
+        theme: { 
+            extend: { 
+                colors: { 
+                    'accent': 'var(--color-accent)'
+                } 
+            } 
+        } 
+    };
+}
+</script>
+<style>
+    :root {
+        --color-accent: #F59E0B;
+    }
+</style>
