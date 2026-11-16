@@ -75,6 +75,12 @@
   <!-- Interactive iyou_clar Creator Sync Modal -->
   {% include "includes/_sync_modal.html" %}
 
+  <script>
+    window.CLAR_BASE_URL = "{{ clar_base_url|default:'https://clar.iyou.me' }}";
+  </script>
+  <!-- CLAR Typeahead Search -->
+  <script src="{% static 'js/clar_typeahead.js' %}"></script>
+
   <!-- PWA Service Worker Registration -->
   <script>
     if ('serviceWorker' in navigator) {
