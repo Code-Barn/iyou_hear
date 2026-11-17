@@ -444,7 +444,7 @@ class ViewsAndApiTestCase(TestCase):
         resp = self.client.get(reverse("pwa_manifest"))
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp["Content-Type"], "application/manifest+json")
-        self.assertIn("iYou Hear", resp.content.decode("utf-8"))
+        self.assertIn("iyou_hear", resp.content.decode("utf-8"))
 
         root_resp = self.client.get("/manifest.json")
         self.assertEqual(root_resp.status_code, 200)
